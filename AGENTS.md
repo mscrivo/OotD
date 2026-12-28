@@ -41,22 +41,18 @@ A release spans this repo and the website repo (`../outlookonthedesktop.com`), w
 
 ## View and window-position state
 
-Two fixes shipped in 5.8.1 were corrected right after review; both traps are easy to repeat. Read the follow-up commits `65de52f0a` (view state) and `dc4285eba` (window positions) before touching these areas.
+### `OutlookFolderView` and `ViewXml`: the last thing the user picked wins
 
-### `OutlookFolderView` / `ViewXml` are a last-action-wins pair
+- Exit always saves the current view name (`SaveCurrentViewSettings`), so a saved name does **not** mean the user picked that view.
+- For the default calendar, an empty `ViewXml` means a view picked in Outlook is showing. Picking a view (`ViewItem_Click`) clears it, and the Day/Week/Month buttons set it. Exit must leave it empty rather than save a copy of the picked view.
+- Assigning `ViewXML` replaces the view's definition, including its filter. When a picked view is showing, Prev/Next must re-apply that view's own XML, not the built-in Day/Week/Month XML.
+- When changing startup precedence (`GetStartupViewXml`), check both orders across a restart: pick a view then click Week, and click Week then pick a view.
 
-- Every exit re-saves the view control's live view name (`SaveCurrentViewSettings`), so a saved view name does **not** mean the user picked a view.
-- Empty `ViewXml` means "a view picked in Outlook is showing": picking a view (`ViewItem_Click`) clears `ViewXml`, the Day/Week/Month buttons set it again, and exit must not snapshot a picked view's XML.
-- Prev/Next calendar navigation re-applies the picked view's own definition (`SetCurrentViewControlAsActiveIfNecessary`); applying Day/Week/Month XML there would discard its filter.
-- When changing which mechanism wins at startup (`InitializeViewsFromPreferences`, `MainFormViewXmlPolicy.GetStartupViewXml`): enumerate every writer and reader of both settings first, then simulate whole sessions per user journey (pick view -> click Week -> exit -> restart, and the reverse). A decision-table test alone missed that letting any saved view name beat `ViewXml` drops Day/Week/Month choices. When flipping which of two overlapping mechanisms wins, check what the loser carried: the old buggy override happened to preserve the mode choice.
+### Saved window positions belong to the user
 
-### Saved window positions are canonical user intent
+- At load, only move instances that fell back to the default position because their saved position is off-screen (`SpreadFallbackWindows`). Leave the rest alone even if they overlap: it may be deliberate, or they may be on different virtual desktops.
+- Don't save those moved positions. The saved ones must survive so windows return when the monitor is reconnected.
 
-- Only spread instances that fell back to the default position because their saved bounds are off-screen (`InstanceManagerPlacementPolicy.SpreadFallbackWindows`); never move windows with valid saved positions, even when they overlap each other (deliberate layouts, other screens, virtual desktops).
-- Never persist the spread result: the saved off-screen coordinates must survive so windows return to their monitor when it reconnects. Persisting them turned transient hardware state into permanent layout loss.
-- General rule: before a fix writes over persisted user state, trace when the old value is needed again; prefer stateless recomputation over destructive saves.
-- Behavior changes beyond the reported bug (moving deliberately placed windows, changing what survives restarts) belong in the PR description as explicit questions for the maintainer, not silent judgment calls.
+## Code comments
 
-### Code comments
-
-Do not append issue numbers to code comments (`(#172)`-style tags); references go in commit subjects, PR bodies and CHANGELOG entries. The few legacy `#187` citations explaining dark-mode workarounds are the exception, not the pattern.
+Don't put issue or PR numbers in code comments; explain the reason instead. Numbers belong in commits, PRs and the changelog.
