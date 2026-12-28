@@ -7,6 +7,12 @@ For releases prior to 5.1.1, see the [GitHub releases page](https://github.com/m
 
 ## [Unreleased]
 
+## [5.8.1] - 2026-12-28
+
+### Changed
+
+- Updated to the latest .NET runtime (11.0.1), which includes security fixes
+
 ### Fixed
 
 - Calendars showing a custom Outlook view now keep the view's filter and column layout across restarts instead of reverting to the built-in month view ([#172](https://github.com/mscrivo/OotD/issues/172))
