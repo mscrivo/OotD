@@ -44,4 +44,31 @@ public class MainFormViewXmlPolicyTests
         // Assert
         result.Should().Be(expected);
     }
+
+    [Theory]
+    // A picked view with no later Day/Week/Month choice is left alone so its filter survives.
+    [InlineData(true, "", "Calendar", null)]
+    [InlineData(true, "", "Inbox", null)]
+    // A Day/Week/Month choice made in OotD is restored even though the saved view name also applies.
+    [InlineData(true, "<week />", "Calendar", "<week />")]
+    [InlineData(false, "<week />", "Calendar", "<week />")]
+    // A leftover calendar choice never reaches another folder.
+    [InlineData(true, "<week />", "Inbox", null)]
+    [InlineData(false, "<week />", "Inbox", "")]
+    // Nothing saved, e.g. on first run.
+    [InlineData(false, "", "Calendar", "<month />")]
+    [InlineData(false, "", "Inbox", "")]
+    public void GetStartupViewXml_WithVariousStates_ReturnsExpectedXml(
+        bool namedViewApplied,
+        string? persistedViewXml,
+        string folderName,
+        string? expected)
+    {
+        // Act
+        var result = MainFormViewXmlPolicy.GetStartupViewXml(namedViewApplied, persistedViewXml, folderName,
+            "Calendar", "<month />");
+
+        // Assert
+        result.Should().Be(expected);
+    }
 }

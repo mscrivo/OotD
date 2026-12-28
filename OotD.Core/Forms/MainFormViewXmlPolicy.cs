@@ -25,6 +25,22 @@ internal static class MainFormViewXmlPolicy
     }
 
     /// <summary>
+    ///     Returns the ViewXML to apply at startup after the saved named view has been attempted, or null to leave
+    ///     that view alone. Assigning ViewXML replaces the view's definition, including its filter, so it's
+    ///     only done to restore a Day/Week/Month choice made after the view was picked, or when no view applied.
+    /// </summary>
+    internal static string? GetStartupViewXml(bool namedViewApplied, string? persistedViewXml, string? folderName,
+        string? calendarFolderName, string monthXml)
+    {
+        if (!string.IsNullOrEmpty(persistedViewXml) && ShouldPersistViewXmlForFolder(folderName, calendarFolderName))
+        {
+            return persistedViewXml;
+        }
+
+        return namedViewApplied ? null : GetDefaultViewXmlForFolder(folderName, calendarFolderName, monthXml);
+    }
+
+    /// <summary>
     ///     Only the Calendar keeps a custom ViewXML (its month/day view); every other folder uses the
     ///     default view. A stale calendar ViewXML left applied when switching to another folder stops the
     ///     Outlook View Control from switching on the first attempt, so it must be cleared for any
@@ -35,11 +51,18 @@ internal static class MainFormViewXmlPolicy
         return folderViewType != FolderViewType.Calendar;
     }
 
+    /// <summary>
+    ///     An empty <paramref name="persistedViewXml" /> means a view picked in Outlook is showing. It's kept empty so
+    ///     the next start uses that view as currently defined in Outlook rather than a snapshot of it.
+    /// </summary>
     internal static SavedViewSettings GetSavedViewSettings(string? view, string? folder, string? viewXml,
-        string? calendarFolderName)
+        string? persistedViewXml, string? calendarFolderName)
     {
+        var keepViewXml = !string.IsNullOrEmpty(persistedViewXml) &&
+                          ShouldPersistViewXmlForFolder(folder, calendarFolderName);
+
         return new SavedViewSettings(view, folder,
-            ShouldPersistViewXmlForFolder(folder, calendarFolderName) ? viewXml ?? string.Empty : string.Empty);
+            !keepViewXml ? string.Empty : string.IsNullOrEmpty(viewXml) ? persistedViewXml! : viewXml);
     }
 
     /// <summary>

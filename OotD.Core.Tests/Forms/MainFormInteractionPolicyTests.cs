@@ -143,19 +143,24 @@ public class MainFormInteractionPolicyTests
     }
 
     [Theory]
-    [InlineData("Day", "Calendar", "<view />", "Calendar", "<view />")]
-    [InlineData("Day", "Inbox", "<view />", "Calendar", "")]
-    [InlineData("Day", null, "<view />", "Calendar", "")]
-    [InlineData("Day", "Calendar", null, "Calendar", "")]
+    [InlineData("Day", "Calendar", "<view />", "<old />", "Calendar", "<view />")]
+    [InlineData("Day", "Inbox", "<view />", "<old />", "Calendar", "")]
+    [InlineData("Day", null, "<view />", "<old />", "Calendar", "")]
+    // The control reports no XML: keep what was saved.
+    [InlineData("Day", "Calendar", null, "<old />", "Calendar", "<old />")]
+    // A view picked in Outlook is showing: don't save a snapshot of it.
+    [InlineData("Filtered", "Calendar", "<view />", "", "Calendar", "")]
     public void GetSavedViewSettings_WithFolderAndCalendarName_ReturnsExpectedSettings(
         string? view,
         string? folder,
         string? viewXml,
+        string? persistedViewXml,
         string? calendarFolderName,
         string expectedViewXml)
     {
         // Act
-        var result = MainFormViewXmlPolicy.GetSavedViewSettings(view, folder, viewXml, calendarFolderName);
+        var result = MainFormViewXmlPolicy.GetSavedViewSettings(view, folder, viewXml, persistedViewXml,
+            calendarFolderName);
 
         // Assert
         result.OutlookFolderView.Should().Be(view);

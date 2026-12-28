@@ -240,7 +240,7 @@ public class InstancePreferencesTests : IDisposable
         var folderView = _preferences.OutlookFolderView;
 
         // Assert
-        folderView.Should().Be("Day/Week/Month");
+        folderView.Should().BeEmpty();
     }
 
     [Theory]

@@ -293,11 +293,13 @@ public partial class MainForm : Form, IMessageFilter
         // The view control's folder was already applied (and validated) at the start of LoadSettings.
 
         // Sets the selected view from preferences.
+        var namedViewApplied = false;
         try
         {
             if (!string.IsNullOrEmpty(Preferences.OutlookFolderView))
             {
                 OutlookViewControl.View = Preferences.OutlookFolderView;
+                namedViewApplied = true;
             }
         }
         catch
@@ -307,44 +309,13 @@ public partial class MainForm : Form, IMessageFilter
             Preferences.OutlookFolderView = string.Empty;
         }
 
-        if (!string.IsNullOrEmpty(Preferences.ViewXml))
+        var viewXml = GetStartupViewXml(namedViewApplied, Preferences.ViewXml, Preferences.OutlookFolderName,
+            GetFolderFromViewType(FolderViewType.Calendar)?.Name, Resources.MonthXML);
+        if (viewXml != null)
         {
-            SetViewXMLForType();
-        }
-        else
-        {
-            SetViewXml(GetDefaultViewXmlForFolder(Preferences.OutlookFolderName,
-                GetFolderFromViewType(FolderViewType.Calendar)?.Name, Resources.MonthXML));
+            SetViewXml(viewXml);
         }
     }
-
-    private void SetViewXMLForType()
-    {
-        if (ShouldPersistViewXmlForFolder(Preferences.OutlookFolderName,
-                GetFolderFromViewType(FolderViewType.Calendar)?.Name))
-        {
-            SetViewXml(Preferences.ViewXml!);
-        }
-        else
-        {
-            OutlookViewControl.ViewXML = string.Empty;
-
-            if (!string.IsNullOrEmpty(Preferences.OutlookFolderView))
-            {
-                try
-                {
-                    OutlookViewControl.View = Preferences.OutlookFolderView;
-                }
-                catch
-                {
-                    Preferences.OutlookFolderView = string.Empty;
-                }
-            }
-        }
-    }
-
-
-
 
     private void SetSelectedMenuItem()
     {
@@ -932,6 +903,10 @@ public partial class MainForm : Form, IMessageFilter
             OutlookViewControl.View = view.Name;
 
             Preferences.OutlookFolderView = view.Name;
+
+            // The picked view replaces any earlier Day/Week/Month choice, which would otherwise be applied over
+            // it on the next start and discard its filter.
+            Preferences.ViewXml = string.Empty;
         }
 
         if (viewItem != null)
@@ -1258,11 +1233,11 @@ public partial class MainForm : Form, IMessageFilter
     public void SaveCurrentViewSettings()
     {
         var settings = GetSavedViewSettings(OutlookViewControl.View, OutlookViewControl.Folder,
-            OutlookViewControl.ViewXML, GetFolderFromViewType(FolderViewType.Calendar)?.Name);
+            OutlookViewControl.ViewXML, Preferences.ViewXml, GetFolderFromViewType(FolderViewType.Calendar)?.Name);
 
         Preferences.OutlookFolderView = settings.OutlookFolderView;
         Preferences.OutlookFolderName = settings.OutlookFolderName;
-        SetViewXml(settings.ViewXml);
+        Preferences.ViewXml = settings.ViewXml;
     }
 
 
@@ -1361,22 +1336,30 @@ public partial class MainForm : Form, IMessageFilter
 
         var currentDate = OutlookViewControl.SelectedDate;
 
-        switch (mode)
+        if (string.IsNullOrEmpty(Preferences.ViewXml))
         {
-            case CurrentCalendarView.Day:
-                SetViewXml(Resources.DayXML);
-                break;
-            case CurrentCalendarView.Week:
-                SetViewXml(Resources.WeekXML);
-                break;
-            case CurrentCalendarView.WorkWeek:
-                SetViewXml(Resources.WorkWeekXML);
-                break;
-            case CurrentCalendarView.Month:
-                SetViewXml(Resources.MonthXML);
-                break;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(mode), mode, null);
+            // Showing a view picked in Outlook: re-apply its own definition so its filter is kept.
+            OutlookViewControl.ViewXML = OutlookViewControl.ViewXML;
+        }
+        else
+        {
+            switch (mode)
+            {
+                case CurrentCalendarView.Day:
+                    SetViewXml(Resources.DayXML);
+                    break;
+                case CurrentCalendarView.Week:
+                    SetViewXml(Resources.WeekXML);
+                    break;
+                case CurrentCalendarView.WorkWeek:
+                    SetViewXml(Resources.WorkWeekXML);
+                    break;
+                case CurrentCalendarView.Month:
+                    SetViewXml(Resources.MonthXML);
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(mode), mode, null);
+            }
         }
 
         OutlookViewControl.GoToDate(currentDate.ToString(CultureInfo.InvariantCulture));
