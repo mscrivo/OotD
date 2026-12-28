@@ -148,7 +148,7 @@ public class MainFormInteractionPolicyTests
     [InlineData("Day", null, "<view />", "<old />", "Calendar", "")]
     // The control reports no XML: keep what was saved.
     [InlineData("Day", "Calendar", null, "<old />", "Calendar", "<old />")]
-    // A view picked in Outlook is showing: don't save a snapshot of it (#172).
+    // A view picked in Outlook is showing: don't save a snapshot of it.
     [InlineData("Filtered", "Calendar", "<view />", "", "Calendar", "")]
     public void GetSavedViewSettings_WithFolderAndCalendarName_ReturnsExpectedSettings(
         string? view,

@@ -904,7 +904,7 @@ public partial class MainForm : Form, IMessageFilter
             Preferences.OutlookFolderView = view.Name;
 
             // The picked view replaces any earlier Day/Week/Month choice, which would otherwise be applied over
-            // it on the next start and discard its filter (#172).
+            // it on the next start and discard its filter.
             Preferences.ViewXml = string.Empty;
         }
 
@@ -1337,7 +1337,7 @@ public partial class MainForm : Form, IMessageFilter
 
         if (string.IsNullOrEmpty(Preferences.ViewXml))
         {
-            // Showing a view picked in Outlook: re-apply its own definition so its filter is kept (#172).
+            // Showing a view picked in Outlook: re-apply its own definition so its filter is kept.
             OutlookViewControl.ViewXML = OutlookViewControl.ViewXML;
         }
         else

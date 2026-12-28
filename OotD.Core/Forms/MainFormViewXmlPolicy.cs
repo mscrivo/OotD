@@ -26,7 +26,7 @@ internal static class MainFormViewXmlPolicy
 
     /// <summary>
     ///     Returns the ViewXML to apply at startup after the saved named view has been attempted, or null to leave
-    ///     that view alone. Assigning ViewXML replaces the view's definition, including its filter (#172), so it's
+    ///     that view alone. Assigning ViewXML replaces the view's definition, including its filter, so it's
     ///     only done to restore a Day/Week/Month choice made after the view was picked, or when no view applied.
     /// </summary>
     internal static string? GetStartupViewXml(bool namedViewApplied, string? persistedViewXml, string? folderName,

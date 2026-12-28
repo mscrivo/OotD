@@ -46,7 +46,7 @@ public class MainFormViewXmlPolicyTests
     }
 
     [Theory]
-    // A picked view with no later Day/Week/Month choice is left alone so its filter survives (#172).
+    // A picked view with no later Day/Week/Month choice is left alone so its filter survives.
     [InlineData(true, "", "Calendar", null)]
     [InlineData(true, "", "Inbox", null)]
     // A Day/Week/Month choice made in OotD is restored even though the saved view name also applies.
