@@ -6,6 +6,7 @@ A release spans this repo and the website repo (`../outlookonthedesktop.com`), w
 
 1. **Pick the version** (`X.Y.Z`): patch for fixes/dependency/runtime bumps, minor for new features.
 2. **Bump in this repo**, on `main`:
+   - `Setup Script.iss`: if a newer .NET Desktop Runtime patch is out, update the version in the four `dotnetRuntime*` constants (x64 and x86 URLs and filenames) and check that both URLs download. Renovate only bumps the SDK in `global.json`, not these. Commit separately as `chore(deps): update .NET desktop runtime to <version>`.
    - `version.txt` → `X.Y.Z` (no trailing newline; CI reads it as the app version).
    - `CHANGELOG.md`: rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD` and add a fresh empty `## [Unreleased]` above it. Entries are user-facing (Keep a Changelog: Added / Changed / Fixed). Mention a .NET runtime bump (with security fixes) under Changed; skip dev-only dependency bumps.
    - Commit `chore: bump version to X.Y.Z` and push to `main`.
