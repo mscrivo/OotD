@@ -137,6 +137,8 @@ public partial class InstanceManager : Form
                 }
             }
 
+            SpreadFallbackInstances(newInstances);
+
             // Build every pane before showing any, so they appear together rather than one at a time.
             newInstances.ForEach(ShowNewInstance);
         }
@@ -189,6 +191,30 @@ public partial class InstanceManager : Form
     {
         instance.Show();
         UnsafeNativeMethods.SendWindowToBack(instance);
+    }
+
+    /// <summary>
+    ///     Instances saved on a screen that's no longer connected all open at the same default position, so spread
+    ///     them out. The new positions aren't saved, so the old layout returns when the screen is reconnected.
+    /// </summary>
+    private void SpreadFallbackInstances(IReadOnlyCollection<MainForm> newInstances)
+    {
+        var instances = _mainFormInstances.Values.ToArray();
+        var windows = instances.Select(instance => new InstanceManagerPlacementPolicy.LoadedWindow(instance.Bounds,
+            MainFormVirtualDesktopPolicy.GetAssignedVirtualDesktopId(instance.Preferences.VirtualDesktopId),
+            instance.IsAtFallbackPosition && newInstances.Contains(instance))).ToArray();
+
+        // The default position is on the primary screen.
+        var locations = InstanceManagerPlacementPolicy.SpreadFallbackWindows(windows,
+            Screen.PrimaryScreen!.WorkingArea, Screen.AllScreens.Select(screen => screen.WorkingArea).ToArray());
+
+        for (var i = 0; i < instances.Length; i++)
+        {
+            if (instances[i].Location != locations[i])
+            {
+                instances[i].Location = locations[i];
+            }
+        }
     }
 
     private ContextMenuStrip CreateMultipleInstanceMenu()

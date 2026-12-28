@@ -318,6 +318,80 @@ public class InstanceManagerTests : IDisposable
     }
 
     [Fact]
+    public void SpreadFallbackWindows_WithSeveralAtTheFallbackPosition_ShouldSeparateThem()
+    {
+        // Arrange
+        var fallback = new InstanceManagerPlacementPolicy.LoadedWindow(new Rectangle(100, 100, 500, 300), null, true);
+
+        // Act
+        var result = SpreadFallbackWindows(fallback, fallback, fallback);
+
+        // Assert
+        var bounds = result.Select(location => new Rectangle(location, fallback.Bounds.Size)).ToArray();
+        bounds[0].Should().Be(fallback.Bounds);
+        bounds.Should().OnlyContain(window => _primaryArea.Contains(window));
+        bounds[0].IntersectsWith(bounds[1]).Should().BeFalse();
+        bounds[0].IntersectsWith(bounds[2]).Should().BeFalse();
+        bounds[1].IntersectsWith(bounds[2]).Should().BeFalse();
+    }
+
+    [Fact]
+    public void SpreadFallbackWindows_WithOverlappingSavedPositions_ShouldLeaveThemAlone()
+    {
+        // Arrange - a deliberate (or rounding) overlap on the second screen
+        var first = new InstanceManagerPlacementPolicy.LoadedWindow(new Rectangle(2000, 100, 700, 500), null, false);
+        var second = new InstanceManagerPlacementPolicy.LoadedWindow(new Rectangle(2695, 100, 700, 500), null, false);
+
+        // Act
+        var result = SpreadFallbackWindows(first, second);
+
+        // Assert
+        result.Should().Equal(first.Bounds.Location, second.Bounds.Location);
+    }
+
+    [Fact]
+    public void SpreadFallbackWindows_WhenASavedWindowIsInTheWay_ShouldMoveOnlyTheFallbackWindow()
+    {
+        // Arrange - the saved window comes last, so it must be accounted for before the fallback one is placed
+        var fallback = new InstanceManagerPlacementPolicy.LoadedWindow(new Rectangle(100, 100, 700, 500), null, true);
+        var saved = new InstanceManagerPlacementPolicy.LoadedWindow(new Rectangle(300, 100, 700, 500), null, false);
+
+        // Act
+        var result = SpreadFallbackWindows(fallback, saved);
+
+        // Assert
+        result[1].Should().Be(saved.Bounds.Location);
+        new Rectangle(result[0], fallback.Bounds.Size).IntersectsWith(saved.Bounds).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, true)]
+    [InlineData(false, false, true)]
+    public void SpreadFallbackWindows_WithVirtualDesktops_ShouldOnlySeparateWindowsVisibleTogether(
+        bool firstAssigned, bool secondAssigned, bool expectMoved)
+    {
+        // Arrange
+        var bounds = new Rectangle(100, 100, 700, 500);
+        var first = new InstanceManagerPlacementPolicy.LoadedWindow(bounds, firstAssigned ? Guid.NewGuid() : null, true);
+        var second = new InstanceManagerPlacementPolicy.LoadedWindow(bounds, secondAssigned ? Guid.NewGuid() : null, true);
+
+        // Act
+        var result = SpreadFallbackWindows(first, second);
+
+        // Assert
+        (result[1] != bounds.Location).Should().Be(expectMoved);
+    }
+
+    private static readonly Rectangle _primaryArea = new(0, 0, 1920, 1040);
+
+    private static Point[] SpreadFallbackWindows(params InstanceManagerPlacementPolicy.LoadedWindow[] windows)
+    {
+        return InstanceManagerPlacementPolicy.SpreadFallbackWindows(windows, _primaryArea,
+            [_primaryArea, new Rectangle(1920, 0, 1920, 1040)]);
+    }
+
+    [Fact]
     public void FilterInstanceNames_ShouldExcludeAutoUpdate()
     {
         // Arrange

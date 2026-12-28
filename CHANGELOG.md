@@ -7,6 +7,10 @@ For releases prior to 5.1.1, see the [GitHub releases page](https://github.com/m
 
 ## [Unreleased]
 
+### Fixed
+
+- Instances saved on a monitor that's no longer connected no longer open stacked on top of each other, and they return to their saved positions when OotD starts with the monitor connected again
+
 ## [5.8.0] - 2026-11-12
 
 ### Changed
