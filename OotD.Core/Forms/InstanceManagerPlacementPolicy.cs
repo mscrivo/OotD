@@ -40,6 +40,33 @@ internal static class InstanceManagerPlacementPolicy
     }
 
     /// <summary>
+    ///     Spreads apart windows whose loaded positions overlap each other: every colliding window keeps its
+    ///     size and moves to a non-overlapping slot, preferring spots flush against the windows placed before
+    ///     it (see <see cref="SelectNewInstanceLocation" />). The first window keeps its position, and windows
+    ///     that only touch edge-to-edge are left alone. Returns one adjusted rectangle per input rectangle,
+    ///     in order.
+    /// </summary>
+    internal static IReadOnlyList<Rectangle> ResolveOverlaps(IReadOnlyList<Rectangle> loadedBounds,
+        Rectangle currentWorkingArea, IEnumerable<Rectangle> allWorkingAreas)
+    {
+        var resolved = new List<Rectangle>(loadedBounds.Count);
+
+        foreach (var bounds in loadedBounds)
+        {
+            if (!resolved.Any(existing => existing.IntersectsWith(bounds)))
+            {
+                resolved.Add(bounds);
+                continue;
+            }
+
+            var location = SelectNewInstanceLocation(currentWorkingArea, allWorkingAreas, bounds.Size, resolved);
+            resolved.Add(new Rectangle(location, bounds.Size));
+        }
+
+        return resolved;
+    }
+
+    /// <summary>
     ///     Finds a spot within <paramref name="workingArea" /> that sits flush against an edge of an existing window
     ///     without overlapping any of them, choosing the one closest to the center of the existing windows so the
     ///     group stays compact. Returns null when no such spot exists.

@@ -7,6 +7,10 @@ For releases prior to 5.1.1, see the [GitHub releases page](https://github.com/m
 
 ## [Unreleased]
 
+### Fixed
+
+- Instances whose saved window position is off-screen no longer all reopen stacked on top of each other; overlapping windows are now spread apart when OotD loads ([#216](https://github.com/mscrivo/OotD/issues/216))
+
 ## [5.8.0] - 2026-11-12
 
 ### Changed

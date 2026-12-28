@@ -318,6 +318,83 @@ public class InstanceManagerTests : IDisposable
     }
 
     [Fact]
+    public void ResolveOverlaps_WithEdgeTouchingWindows_ShouldLeaveThemAlone()
+    {
+        // Arrange
+        var workingArea = new Rectangle(0, 0, 1920, 1080);
+        var loaded = new[]
+        {
+            new Rectangle(100, 100, 700, 500),
+            new Rectangle(800, 100, 700, 500) // shares an edge with the first window
+        };
+
+        // Act
+        var result = InstanceManagerPlacementPolicy.ResolveOverlaps(loaded, workingArea, [workingArea]);
+
+        // Assert
+        result.Should().Equal(loaded);
+    }
+
+    [Fact]
+    public void ResolveOverlaps_WithStackedWindows_ShouldSnapTheSecondOneBesideTheFirst()
+    {
+        // Arrange - both instances fell back to the same default position (#216)
+        var workingArea = new Rectangle(0, 0, 1920, 1080);
+        var stacked = new Rectangle(100, 100, 700, 500);
+        var loaded = new[] { stacked, stacked };
+
+        // Act
+        var result = InstanceManagerPlacementPolicy.ResolveOverlaps(loaded, workingArea, [workingArea]);
+
+        // Assert
+        result[0].Should().Be(stacked);
+        result[1].Should().Be(new Rectangle(800, 100, 700, 500));
+        result[1].IntersectsWith(result[0]).Should().BeFalse();
+    }
+
+    [Fact]
+    public void ResolveOverlaps_WithThreeStackedWindows_ShouldKeepSizesAndAvoidAllOverlap()
+    {
+        // Arrange
+        var workingArea = new Rectangle(0, 0, 1920, 1080);
+        var stacked = new Rectangle(100, 100, 500, 300);
+        var loaded = new[] { stacked, stacked, stacked };
+
+        // Act
+        var result = InstanceManagerPlacementPolicy.ResolveOverlaps(loaded, workingArea, [workingArea]);
+
+        // Assert
+        result[0].Should().Be(stacked);
+        for (var i = 1; i < result.Count; i++)
+        {
+            result[i].Size.Should().Be(stacked.Size);
+            workingArea.Contains(result[i]).Should().BeTrue();
+            for (var j = 0; j < i; j++)
+            {
+                result[i].IntersectsWith(result[j]).Should().BeFalse();
+            }
+        }
+    }
+
+    [Fact]
+    public void ResolveOverlaps_WhenNoRoomOnTheCurrentScreen_ShouldUseAnotherScreen()
+    {
+        // Arrange - the second window cannot fit beside the first one on the primary screen
+        var primary = new Rectangle(0, 0, 1280, 1024);
+        var secondary = new Rectangle(1280, 0, 1280, 1024);
+        var stacked = new Rectangle(100, 100, 1200, 900);
+        var loaded = new[] { stacked, stacked };
+
+        // Act
+        var result = InstanceManagerPlacementPolicy.ResolveOverlaps(loaded, primary, [primary, secondary]);
+
+        // Assert
+        result[0].Should().Be(stacked);
+        result[1].Should().Be(new Rectangle(1300, 100, 1200, 900));
+        result[1].IntersectsWith(result[0]).Should().BeFalse();
+    }
+
+    [Fact]
     public void FilterInstanceNames_ShouldExcludeAutoUpdate()
     {
         // Arrange

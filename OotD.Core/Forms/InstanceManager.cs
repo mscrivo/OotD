@@ -119,7 +119,7 @@ public partial class InstanceManager : Form
             var menu = CreateMultipleInstanceMenu();
             trayIcon.ContextMenuStrip = menu;
             var insertionIndex = 2;
-            var newInstances = new List<MainForm>();
+            var newInstances = new List<(string Name, MainForm Form)>();
             foreach (var instanceName in instanceNames)
             {
                 var instance = GetOrCreateInstance(instanceName, out var newlyAdded);
@@ -133,12 +133,13 @@ public partial class InstanceManager : Form
                 menu.Items.Insert(insertionIndex++, submenu);
                 if (newlyAdded)
                 {
-                    newInstances.Add(instance);
+                    newInstances.Add((instanceName, instance));
                 }
             }
 
             // Build every pane before showing any, so they appear together rather than one at a time.
-            newInstances.ForEach(ShowNewInstance);
+            ResolveOverlappingInstances(newInstances);
+            newInstances.ForEach(newInstance => ShowNewInstance(newInstance.Form));
         }
         else
         {
@@ -189,6 +190,42 @@ public partial class InstanceManager : Form
     {
         instance.Show();
         UnsafeNativeMethods.SendWindowToBack(instance);
+    }
+
+    /// <summary>
+    ///     Spreads apart instances whose loaded positions overlap, which happens when several of them fall back
+    ///     to the same default position because the monitor they were saved on isn't connected at startup (#216).
+    ///     Each moved window keeps its size, and the new position is saved so the next launch restores it.
+    /// </summary>
+    private void ResolveOverlappingInstances(IReadOnlyList<(string Name, MainForm Form)> instances)
+    {
+        if (instances.Count < 2)
+        {
+            return;
+        }
+
+        var loadedBounds = instances
+            .Select(entry => new Rectangle(entry.Form.Left, entry.Form.Top, entry.Form.Width, entry.Form.Height))
+            .ToArray();
+        var resolvedBounds = InstanceManagerPlacementPolicy.ResolveOverlaps(loadedBounds,
+            Screen.FromHandle(Handle).WorkingArea, Screen.AllScreens.Select(screen => screen.WorkingArea));
+
+        for (var i = 0; i < instances.Count; i++)
+        {
+            if (resolvedBounds[i] == loadedBounds[i])
+            {
+                continue;
+            }
+
+            var form = instances[i].Form;
+            _logger.Debug($"Moving instance '{instances[i].Name}' from ({loadedBounds[i].Left}, " +
+                          $"{loadedBounds[i].Top}) to ({resolvedBounds[i].Left}, {resolvedBounds[i].Top}) " +
+                          "to avoid overlap.");
+            form.Left = resolvedBounds[i].Left;
+            form.Top = resolvedBounds[i].Top;
+            form.Preferences.Left = resolvedBounds[i].Left;
+            form.Preferences.Top = resolvedBounds[i].Top;
+        }
     }
 
     private ContextMenuStrip CreateMultipleInstanceMenu()
