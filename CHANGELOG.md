@@ -10,6 +10,7 @@ For releases prior to 5.1.1, see the [GitHub releases page](https://github.com/m
 ### Fixed
 
 - Calendars showing a custom Outlook view now keep the view's filter and column layout across restarts instead of reverting to the built-in month view ([#172](https://github.com/mscrivo/OotD/issues/172))
+- Instances saved on a monitor that's no longer connected no longer open stacked on top of each other, and they return to their saved positions when OotD starts with the monitor connected again
 
 ## [5.8.0] - 2026-11-12
 

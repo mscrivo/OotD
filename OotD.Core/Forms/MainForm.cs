@@ -383,6 +383,7 @@ public partial class MainForm : Form, IMessageFilter
             }
             else
             {
+                IsAtFallbackPosition = true;
                 Left = InstancePreferences.DefaultLeftPosition;
                 Top = InstancePreferences.DefaultTopPosition;
                 Width = Preferences.Width;
@@ -1548,6 +1549,11 @@ public partial class MainForm : Form, IMessageFilter
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public InstancePreferences Preferences { get; private set; }
+
+    /// <summary>
+    ///     Whether this window opened at the default position because its saved one isn't on any connected screen.
+    /// </summary>
+    internal bool IsAtFallbackPosition { get; private set; }
 
     private string InstanceName { get; set; }
 
