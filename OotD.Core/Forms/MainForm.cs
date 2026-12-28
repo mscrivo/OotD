@@ -292,59 +292,43 @@ public partial class MainForm : Form, IMessageFilter
     {
         // The view control's folder was already applied (and validated) at the start of LoadSettings.
 
-        // Sets the selected view from preferences.
-        try
+        // Sets the selected view from preferences. A named view carries its own definition - including any
+        // filter and column layout saved with it in Outlook - so when it applies it wins over the persisted
+        // ViewXML, which would otherwise replace that definition on every restart (#172).
+        var namedViewApplied = false;
+        if (!string.IsNullOrEmpty(Preferences.OutlookFolderView))
         {
-            if (!string.IsNullOrEmpty(Preferences.OutlookFolderView))
+            try
             {
                 OutlookViewControl.View = Preferences.OutlookFolderView;
+                namedViewApplied = true;
             }
-        }
-        catch
-        {
-            // if we get an exception here, it means the view stored doesn't apply to the current folder view,
-            // so just reset it.
-            Preferences.OutlookFolderView = string.Empty;
-        }
-
-        if (!string.IsNullOrEmpty(Preferences.ViewXml))
-        {
-            SetViewXMLForType();
-        }
-        else
-        {
-            SetViewXml(GetDefaultViewXmlForFolder(Preferences.OutlookFolderName,
-                GetFolderFromViewType(FolderViewType.Calendar)?.Name, Resources.MonthXML));
-        }
-    }
-
-    private void SetViewXMLForType()
-    {
-        if (ShouldPersistViewXmlForFolder(Preferences.OutlookFolderName,
-                GetFolderFromViewType(FolderViewType.Calendar)?.Name))
-        {
-            SetViewXml(Preferences.ViewXml!);
-        }
-        else
-        {
-            OutlookViewControl.ViewXML = string.Empty;
-
-            if (!string.IsNullOrEmpty(Preferences.OutlookFolderView))
+            catch
             {
-                try
-                {
-                    OutlookViewControl.View = Preferences.OutlookFolderView;
-                }
-                catch
-                {
-                    Preferences.OutlookFolderView = string.Empty;
-                }
+                // if we get an exception here, it means the view stored doesn't apply to the current folder view,
+                // so just reset it.
+                Preferences.OutlookFolderView = string.Empty;
             }
         }
+
+        switch (ChooseStartupViewStep(namedViewApplied, !string.IsNullOrEmpty(Preferences.ViewXml),
+                   ShouldPersistViewXmlForFolder(Preferences.OutlookFolderName,
+                       GetFolderFromViewType(FolderViewType.Calendar)?.Name)))
+        {
+            case StartupViewStep.KeepNamedView:
+                break;
+            case StartupViewStep.ApplyPersistedViewXml:
+                SetViewXml(Preferences.ViewXml!);
+                break;
+            case StartupViewStep.ClearViewXml:
+                OutlookViewControl.ViewXML = string.Empty;
+                break;
+            case StartupViewStep.ApplyDefaultViewXml:
+                SetViewXml(GetDefaultViewXmlForFolder(Preferences.OutlookFolderName,
+                    GetFolderFromViewType(FolderViewType.Calendar)?.Name, Resources.MonthXML));
+                break;
+        }
     }
-
-
-
 
     private void SetSelectedMenuItem()
     {

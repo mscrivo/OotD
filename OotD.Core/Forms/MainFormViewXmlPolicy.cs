@@ -25,6 +25,29 @@ internal static class MainFormViewXmlPolicy
     }
 
     /// <summary>
+    ///     Decides which view state to apply at startup, once the saved named view has been attempted. A named
+    ///     view wins whenever it applies: it carries its own definition - including filters and column layout
+    ///     saved with it in Outlook - and assigning the persisted ViewXML afterwards would silently replace
+    ///     that definition (#172). Only when no named view could be applied does the persisted ViewXML (or the
+    ///     folder's default view XML) take over.
+    /// </summary>
+    internal static StartupViewStep ChooseStartupViewStep(bool namedViewApplied, bool hasPersistedViewXml,
+        bool persistViewXmlForFolder)
+    {
+        if (namedViewApplied)
+        {
+            return StartupViewStep.KeepNamedView;
+        }
+
+        if (!hasPersistedViewXml)
+        {
+            return StartupViewStep.ApplyDefaultViewXml;
+        }
+
+        return persistViewXmlForFolder ? StartupViewStep.ApplyPersistedViewXml : StartupViewStep.ClearViewXml;
+    }
+
+    /// <summary>
     ///     Only the Calendar keeps a custom ViewXML (its month/day view); every other folder uses the
     ///     default view. A stale calendar ViewXML left applied when switching to another folder stops the
     ///     Outlook View Control from switching on the first attempt, so it must be cleared for any
