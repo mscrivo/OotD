@@ -6,7 +6,7 @@ using System.Linq;
 namespace OotD.Forms;
 
 /// <summary>
-///     Pure placement logic for newly added instances, extracted from <see cref="InstanceManager" /> for testing.
+///     Pure placement logic for new and displaced instances, extracted from <see cref="InstanceManager" /> for testing.
 /// </summary>
 internal static class InstanceManagerPlacementPolicy
 {
@@ -40,31 +40,46 @@ internal static class InstanceManagerPlacementPolicy
     }
 
     /// <summary>
-    ///     Spreads apart windows whose loaded positions overlap each other: every colliding window keeps its
-    ///     size and moves to a non-overlapping slot, preferring spots flush against the windows placed before
-    ///     it (see <see cref="SelectNewInstanceLocation" />). The first window keeps its position, and windows
-    ///     that only touch edge-to-edge are left alone. Returns one adjusted rectangle per input rectangle,
-    ///     in order.
+    ///     Returns a location for each window, in order. Only windows at the fallback position are moved, and only
+    ///     if they overlap a window that can be visible at the same time; every other window stays where it is.
     /// </summary>
-    internal static IReadOnlyList<Rectangle> ResolveOverlaps(IReadOnlyList<Rectangle> loadedBounds,
-        Rectangle currentWorkingArea, IEnumerable<Rectangle> allWorkingAreas)
+    internal static Point[] SpreadFallbackWindows(IReadOnlyList<LoadedWindow> windows,
+        Rectangle currentWorkingArea, IReadOnlyCollection<Rectangle> allWorkingAreas)
     {
-        var resolved = new List<Rectangle>(loadedBounds.Count);
+        var locations = windows.Select(window => window.Bounds.Location).ToArray();
+        var placed = windows.Where(window => !window.IsAtFallbackPosition).ToList();
 
-        foreach (var bounds in loadedBounds)
+        for (var i = 0; i < windows.Count; i++)
         {
-            if (!resolved.Any(existing => existing.IntersectsWith(bounds)))
+            var window = windows[i];
+            if (!window.IsAtFallbackPosition)
             {
-                resolved.Add(bounds);
                 continue;
             }
 
-            var location = SelectNewInstanceLocation(currentWorkingArea, allWorkingAreas, bounds.Size, resolved);
-            resolved.Add(new Rectangle(location, bounds.Size));
+            var occupiedBounds = placed.Where(other => ShareVirtualDesktop(window, other))
+                .Select(other => other.Bounds).ToArray();
+            if (occupiedBounds.Any(window.Bounds.IntersectsWith))
+            {
+                locations[i] = SelectNewInstanceLocation(currentWorkingArea, allWorkingAreas, window.Bounds.Size,
+                    occupiedBounds);
+            }
+
+            placed.Add(window with { Bounds = new Rectangle(locations[i], window.Bounds.Size) });
         }
 
-        return resolved;
+        return locations;
     }
+
+    /// <summary>
+    ///     A window with no assigned virtual desktop appears on all of them.
+    /// </summary>
+    private static bool ShareVirtualDesktop(LoadedWindow a, LoadedWindow b)
+    {
+        return a.VirtualDesktopId == null || b.VirtualDesktopId == null || a.VirtualDesktopId == b.VirtualDesktopId;
+    }
+
+    internal readonly record struct LoadedWindow(Rectangle Bounds, Guid? VirtualDesktopId, bool IsAtFallbackPosition);
 
     /// <summary>
     ///     Finds a spot within <paramref name="workingArea" /> that sits flush against an edge of an existing window

@@ -318,80 +318,77 @@ public class InstanceManagerTests : IDisposable
     }
 
     [Fact]
-    public void ResolveOverlaps_WithEdgeTouchingWindows_ShouldLeaveThemAlone()
+    public void SpreadFallbackWindows_WithSeveralAtTheFallbackPosition_ShouldSeparateThem()
     {
         // Arrange
-        var workingArea = new Rectangle(0, 0, 1920, 1080);
-        var loaded = new[]
-        {
-            new Rectangle(100, 100, 700, 500),
-            new Rectangle(800, 100, 700, 500) // shares an edge with the first window
-        };
+        var fallback = new InstanceManagerPlacementPolicy.LoadedWindow(new Rectangle(100, 100, 500, 300), null, true);
 
         // Act
-        var result = InstanceManagerPlacementPolicy.ResolveOverlaps(loaded, workingArea, [workingArea]);
+        var result = SpreadFallbackWindows(fallback, fallback, fallback);
 
         // Assert
-        result.Should().Equal(loaded);
+        var bounds = result.Select(location => new Rectangle(location, fallback.Bounds.Size)).ToArray();
+        bounds[0].Should().Be(fallback.Bounds);
+        bounds.Should().OnlyContain(window => _primaryArea.Contains(window));
+        bounds[0].IntersectsWith(bounds[1]).Should().BeFalse();
+        bounds[0].IntersectsWith(bounds[2]).Should().BeFalse();
+        bounds[1].IntersectsWith(bounds[2]).Should().BeFalse();
     }
 
     [Fact]
-    public void ResolveOverlaps_WithStackedWindows_ShouldSnapTheSecondOneBesideTheFirst()
+    public void SpreadFallbackWindows_WithOverlappingSavedPositions_ShouldLeaveThemAlone()
     {
-        // Arrange - both instances fell back to the same default position (#216)
-        var workingArea = new Rectangle(0, 0, 1920, 1080);
-        var stacked = new Rectangle(100, 100, 700, 500);
-        var loaded = new[] { stacked, stacked };
+        // Arrange - a deliberate (or rounding) overlap on the second screen
+        var first = new InstanceManagerPlacementPolicy.LoadedWindow(new Rectangle(2000, 100, 700, 500), null, false);
+        var second = new InstanceManagerPlacementPolicy.LoadedWindow(new Rectangle(2695, 100, 700, 500), null, false);
 
         // Act
-        var result = InstanceManagerPlacementPolicy.ResolveOverlaps(loaded, workingArea, [workingArea]);
+        var result = SpreadFallbackWindows(first, second);
 
         // Assert
-        result[0].Should().Be(stacked);
-        result[1].Should().Be(new Rectangle(800, 100, 700, 500));
-        result[1].IntersectsWith(result[0]).Should().BeFalse();
+        result.Should().Equal(first.Bounds.Location, second.Bounds.Location);
     }
 
     [Fact]
-    public void ResolveOverlaps_WithThreeStackedWindows_ShouldKeepSizesAndAvoidAllOverlap()
+    public void SpreadFallbackWindows_WhenASavedWindowIsInTheWay_ShouldMoveOnlyTheFallbackWindow()
+    {
+        // Arrange - the saved window comes last, so it must be accounted for before the fallback one is placed
+        var fallback = new InstanceManagerPlacementPolicy.LoadedWindow(new Rectangle(100, 100, 700, 500), null, true);
+        var saved = new InstanceManagerPlacementPolicy.LoadedWindow(new Rectangle(300, 100, 700, 500), null, false);
+
+        // Act
+        var result = SpreadFallbackWindows(fallback, saved);
+
+        // Assert
+        result[1].Should().Be(saved.Bounds.Location);
+        new Rectangle(result[0], fallback.Bounds.Size).IntersectsWith(saved.Bounds).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, true)]
+    [InlineData(false, false, true)]
+    public void SpreadFallbackWindows_WithVirtualDesktops_ShouldOnlySeparateWindowsVisibleTogether(
+        bool firstAssigned, bool secondAssigned, bool expectMoved)
     {
         // Arrange
-        var workingArea = new Rectangle(0, 0, 1920, 1080);
-        var stacked = new Rectangle(100, 100, 500, 300);
-        var loaded = new[] { stacked, stacked, stacked };
+        var bounds = new Rectangle(100, 100, 700, 500);
+        var first = new InstanceManagerPlacementPolicy.LoadedWindow(bounds, firstAssigned ? Guid.NewGuid() : null, true);
+        var second = new InstanceManagerPlacementPolicy.LoadedWindow(bounds, secondAssigned ? Guid.NewGuid() : null, true);
 
         // Act
-        var result = InstanceManagerPlacementPolicy.ResolveOverlaps(loaded, workingArea, [workingArea]);
+        var result = SpreadFallbackWindows(first, second);
 
         // Assert
-        result[0].Should().Be(stacked);
-        for (var i = 1; i < result.Count; i++)
-        {
-            result[i].Size.Should().Be(stacked.Size);
-            workingArea.Contains(result[i]).Should().BeTrue();
-            for (var j = 0; j < i; j++)
-            {
-                result[i].IntersectsWith(result[j]).Should().BeFalse();
-            }
-        }
+        (result[1] != bounds.Location).Should().Be(expectMoved);
     }
 
-    [Fact]
-    public void ResolveOverlaps_WhenNoRoomOnTheCurrentScreen_ShouldUseAnotherScreen()
+    private static readonly Rectangle _primaryArea = new(0, 0, 1920, 1040);
+
+    private static Point[] SpreadFallbackWindows(params InstanceManagerPlacementPolicy.LoadedWindow[] windows)
     {
-        // Arrange - the second window cannot fit beside the first one on the primary screen
-        var primary = new Rectangle(0, 0, 1280, 1024);
-        var secondary = new Rectangle(1280, 0, 1280, 1024);
-        var stacked = new Rectangle(100, 100, 1200, 900);
-        var loaded = new[] { stacked, stacked };
-
-        // Act
-        var result = InstanceManagerPlacementPolicy.ResolveOverlaps(loaded, primary, [primary, secondary]);
-
-        // Assert
-        result[0].Should().Be(stacked);
-        result[1].Should().Be(new Rectangle(1300, 100, 1200, 900));
-        result[1].IntersectsWith(result[0]).Should().BeFalse();
+        return InstanceManagerPlacementPolicy.SpreadFallbackWindows(windows, _primaryArea,
+            [_primaryArea, new Rectangle(1920, 0, 1920, 1040)]);
     }
 
     [Fact]

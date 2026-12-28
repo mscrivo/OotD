@@ -119,7 +119,7 @@ public partial class InstanceManager : Form
             var menu = CreateMultipleInstanceMenu();
             trayIcon.ContextMenuStrip = menu;
             var insertionIndex = 2;
-            var newInstances = new List<(string Name, MainForm Form)>();
+            var newInstances = new List<MainForm>();
             foreach (var instanceName in instanceNames)
             {
                 var instance = GetOrCreateInstance(instanceName, out var newlyAdded);
@@ -133,13 +133,14 @@ public partial class InstanceManager : Form
                 menu.Items.Insert(insertionIndex++, submenu);
                 if (newlyAdded)
                 {
-                    newInstances.Add((instanceName, instance));
+                    newInstances.Add(instance);
                 }
             }
 
+            SpreadFallbackInstances(newInstances);
+
             // Build every pane before showing any, so they appear together rather than one at a time.
-            ResolveOverlappingInstances(newInstances);
-            newInstances.ForEach(newInstance => ShowNewInstance(newInstance.Form));
+            newInstances.ForEach(ShowNewInstance);
         }
         else
         {
@@ -193,38 +194,26 @@ public partial class InstanceManager : Form
     }
 
     /// <summary>
-    ///     Spreads apart instances whose loaded positions overlap, which happens when several of them fall back
-    ///     to the same default position because the monitor they were saved on isn't connected at startup (#216).
-    ///     Each moved window keeps its size, and the new position is saved so the next launch restores it.
+    ///     Instances saved on a screen that's no longer connected all open at the same default position, so spread
+    ///     them out. The new positions aren't saved, so the old layout returns when the screen is reconnected.
     /// </summary>
-    private void ResolveOverlappingInstances(IReadOnlyList<(string Name, MainForm Form)> instances)
+    private void SpreadFallbackInstances(IReadOnlyCollection<MainForm> newInstances)
     {
-        if (instances.Count < 2)
-        {
-            return;
-        }
+        var instances = _mainFormInstances.Values.ToArray();
+        var windows = instances.Select(instance => new InstanceManagerPlacementPolicy.LoadedWindow(instance.Bounds,
+            MainFormVirtualDesktopPolicy.GetAssignedVirtualDesktopId(instance.Preferences.VirtualDesktopId),
+            instance.IsAtFallbackPosition && newInstances.Contains(instance))).ToArray();
 
-        var loadedBounds = instances
-            .Select(entry => new Rectangle(entry.Form.Left, entry.Form.Top, entry.Form.Width, entry.Form.Height))
-            .ToArray();
-        var resolvedBounds = InstanceManagerPlacementPolicy.ResolveOverlaps(loadedBounds,
-            Screen.FromHandle(Handle).WorkingArea, Screen.AllScreens.Select(screen => screen.WorkingArea));
+        // The default position is on the primary screen.
+        var locations = InstanceManagerPlacementPolicy.SpreadFallbackWindows(windows,
+            Screen.PrimaryScreen!.WorkingArea, Screen.AllScreens.Select(screen => screen.WorkingArea).ToArray());
 
-        for (var i = 0; i < instances.Count; i++)
+        for (var i = 0; i < instances.Length; i++)
         {
-            if (resolvedBounds[i] == loadedBounds[i])
+            if (instances[i].Location != locations[i])
             {
-                continue;
+                instances[i].Location = locations[i];
             }
-
-            var form = instances[i].Form;
-            _logger.Debug($"Moving instance '{instances[i].Name}' from ({loadedBounds[i].Left}, " +
-                          $"{loadedBounds[i].Top}) to ({resolvedBounds[i].Left}, {resolvedBounds[i].Top}) " +
-                          "to avoid overlap.");
-            form.Left = resolvedBounds[i].Left;
-            form.Top = resolvedBounds[i].Top;
-            form.Preferences.Left = resolvedBounds[i].Left;
-            form.Preferences.Top = resolvedBounds[i].Top;
         }
     }
 
