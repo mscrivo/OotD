@@ -25,26 +25,19 @@ internal static class MainFormViewXmlPolicy
     }
 
     /// <summary>
-    ///     Decides which view state to apply at startup, once the saved named view has been attempted. A named
-    ///     view wins whenever it applies: it carries its own definition - including filters and column layout
-    ///     saved with it in Outlook - and assigning the persisted ViewXML afterwards would silently replace
-    ///     that definition (#172). Only when no named view could be applied does the persisted ViewXML (or the
-    ///     folder's default view XML) take over.
+    ///     Returns the ViewXML to apply at startup after the saved named view has been attempted, or null to leave
+    ///     that view alone. Assigning ViewXML replaces the view's definition, including its filter (#172), so it's
+    ///     only done to restore a Day/Week/Month choice made after the view was picked, or when no view applied.
     /// </summary>
-    internal static StartupViewStep ChooseStartupViewStep(bool namedViewApplied, bool hasPersistedViewXml,
-        bool persistViewXmlForFolder)
+    internal static string? GetStartupViewXml(bool namedViewApplied, string? persistedViewXml, string? folderName,
+        string? calendarFolderName, string monthXml)
     {
-        if (namedViewApplied)
+        if (!string.IsNullOrEmpty(persistedViewXml) && ShouldPersistViewXmlForFolder(folderName, calendarFolderName))
         {
-            return StartupViewStep.KeepNamedView;
+            return persistedViewXml;
         }
 
-        if (!hasPersistedViewXml)
-        {
-            return StartupViewStep.ApplyDefaultViewXml;
-        }
-
-        return persistViewXmlForFolder ? StartupViewStep.ApplyPersistedViewXml : StartupViewStep.ClearViewXml;
+        return namedViewApplied ? null : GetDefaultViewXmlForFolder(folderName, calendarFolderName, monthXml);
     }
 
     /// <summary>
@@ -58,11 +51,18 @@ internal static class MainFormViewXmlPolicy
         return folderViewType != FolderViewType.Calendar;
     }
 
+    /// <summary>
+    ///     An empty <paramref name="persistedViewXml" /> means a view picked in Outlook is showing. It's kept empty so
+    ///     the next start uses that view as currently defined in Outlook rather than a snapshot of it.
+    /// </summary>
     internal static SavedViewSettings GetSavedViewSettings(string? view, string? folder, string? viewXml,
-        string? calendarFolderName)
+        string? persistedViewXml, string? calendarFolderName)
     {
+        var keepViewXml = !string.IsNullOrEmpty(persistedViewXml) &&
+                          ShouldPersistViewXmlForFolder(folder, calendarFolderName);
+
         return new SavedViewSettings(view, folder,
-            ShouldPersistViewXmlForFolder(folder, calendarFolderName) ? viewXml ?? string.Empty : string.Empty);
+            !keepViewXml ? string.Empty : string.IsNullOrEmpty(viewXml) ? persistedViewXml! : viewXml);
     }
 
     /// <summary>

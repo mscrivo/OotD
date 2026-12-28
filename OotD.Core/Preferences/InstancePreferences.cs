@@ -88,7 +88,7 @@ public class InstancePreferences(string instanceName) : IDisposable
 
     public string? OutlookFolderView
     {
-        get => _appReg.GetValue("OutlookView", "Day/Week/Month").ToString();
+        get => _appReg.GetValue("OutlookView", "").ToString();
         set
         {
             if (value != null)

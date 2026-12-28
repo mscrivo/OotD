@@ -46,25 +46,27 @@ public class MainFormViewXmlPolicyTests
     }
 
     [Theory]
-    // A named view that applied wins: the persisted ViewXML must not replace its filter and column layout (#172).
-    [InlineData(true, true, true, StartupViewStep.KeepNamedView)]
-    [InlineData(true, true, false, StartupViewStep.KeepNamedView)]
-    [InlineData(true, false, true, StartupViewStep.KeepNamedView)]
-    // Without a usable named view, the persisted ViewXML is restored for the Calendar and cleared elsewhere.
-    [InlineData(false, true, true, StartupViewStep.ApplyPersistedViewXml)]
-    [InlineData(false, true, false, StartupViewStep.ClearViewXml)]
-    // Nothing persisted and no named view: fall back to the folder's default view XML.
-    [InlineData(false, false, true, StartupViewStep.ApplyDefaultViewXml)]
-    [InlineData(false, false, false, StartupViewStep.ApplyDefaultViewXml)]
-    public void ChooseStartupViewStep_WithVariousStates_ReturnsExpectedStep(
+    // A picked view with no later Day/Week/Month choice is left alone so its filter survives (#172).
+    [InlineData(true, "", "Calendar", null)]
+    [InlineData(true, "", "Inbox", null)]
+    // A Day/Week/Month choice made in OotD is restored even though the saved view name also applies.
+    [InlineData(true, "<week />", "Calendar", "<week />")]
+    [InlineData(false, "<week />", "Calendar", "<week />")]
+    // A leftover calendar choice never reaches another folder.
+    [InlineData(true, "<week />", "Inbox", null)]
+    [InlineData(false, "<week />", "Inbox", "")]
+    // Nothing saved, e.g. on first run.
+    [InlineData(false, "", "Calendar", "<month />")]
+    [InlineData(false, "", "Inbox", "")]
+    public void GetStartupViewXml_WithVariousStates_ReturnsExpectedXml(
         bool namedViewApplied,
-        bool hasPersistedViewXml,
-        bool persistViewXmlForFolder,
-        StartupViewStep expected)
+        string? persistedViewXml,
+        string folderName,
+        string? expected)
     {
         // Act
-        var result = MainFormViewXmlPolicy.ChooseStartupViewStep(namedViewApplied, hasPersistedViewXml,
-            persistViewXmlForFolder);
+        var result = MainFormViewXmlPolicy.GetStartupViewXml(namedViewApplied, persistedViewXml, folderName,
+            "Calendar", "<month />");
 
         // Assert
         result.Should().Be(expected);
