@@ -13,6 +13,12 @@ Outlook on the Desktop (OotD) is a Windows application that places a live Micros
 
 [Official Website](https://outlookonthedesktop.com) | [Download](https://outlookonthedesktop.com/download)
 
+Or install it with [winget](https://learn.microsoft.com/windows/package-manager/winget/):
+
+```powershell
+winget install MichaelScrivo.OutlookOnTheDesktop
+```
+
 ## History
 
 OotD 1.0 shipped on September 29, 2005. This repo's commit history goes back to April 2007, and the project moved to GitHub in 2012. Twenty years and over a million downloads later, it is still free, open source and actively maintained, with signed releases and automatic updates.
