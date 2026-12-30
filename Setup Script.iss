@@ -41,7 +41,7 @@ DisableDirPage=auto
 DisableReadyMemo=True
 DisableProgramGroupPage=yes
 UsePreviousGroup=False
-WizardStyle=modern
+WizardStyle=modern dynamic
 
 [Languages]
 Name: eng; MessagesFile: compiler:Default.isl

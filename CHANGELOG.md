@@ -10,6 +10,7 @@ For releases prior to 5.1.1, see the [GitHub releases page](https://github.com/m
 ### Changed
 
 - The installer now verifies the .NET Desktop Runtime it downloads before running it, and skips the download when an up-to-date runtime is already installed
+- The installer and uninstaller now follow the Windows light or dark mode setting
 
 ### Fixed
 
