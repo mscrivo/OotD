@@ -7,6 +7,14 @@ For releases prior to 5.1.1, see the [GitHub releases page](https://github.com/m
 
 ## [Unreleased]
 
+### Changed
+
+- The installer now verifies the .NET Desktop Runtime it downloads before running it, and skips the download when an up-to-date runtime is already installed
+
+### Fixed
+
+- The installer now stops with an error if the .NET Desktop Runtime can't be downloaded or installed, instead of finishing with an app that won't start
+
 ## [5.8.1] - 2026-12-28
 
 ### Changed

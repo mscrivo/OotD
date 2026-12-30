@@ -37,7 +37,7 @@ The full release history is on the [legacy release notes](https://outlookonthede
 - Windows 10 or newer
 - Classic Microsoft Outlook 2010 or newer (the new Outlook for Windows is not supported)
 
-The installer downloads and installs the .NET 11 Desktop Runtime if it isn't already present.
+The installer downloads and installs the .NET 11 Desktop Runtime if it isn't already present or is out of date.
 
 ## Supported Languages
 
