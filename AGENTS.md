@@ -6,7 +6,16 @@ A release spans this repo and the website repo (`../outlookonthedesktop.com`), w
 
 1. **Pick the version** (`X.Y.Z`): patch for fixes/dependency/runtime bumps, minor for new features.
 2. **Bump in this repo**, on `main`:
-   - `Setup Script.iss`: if a newer .NET Desktop Runtime patch is out, update the version in the four `dotnetRuntime*` constants (x64 and x86 URLs and filenames) and check that both URLs download. Renovate only bumps the SDK in `global.json`, not these. Commit separately as `chore(deps): update .NET desktop runtime to <version>`.
+   - `Setup Script.iss`: if a newer .NET Desktop Runtime patch is out, update `DotNetVersion` and both `DotNetSha256*` defines. The installer refuses to run a runtime whose hash doesn't match, so a stale hash breaks every fresh install. Get the hashes with the command below; the `sha512sum` lines must match the ones Microsoft publishes for that version in [releases.json](https://builds.dotnet.microsoft.com/dotnet/release-metadata/11.0/releases.json) (`windowsdesktop` files). Renovate only bumps the SDK in `global.json`, not these. Commit separately as `chore(deps): update .NET desktop runtime to <version>`.
+
+     ```sh
+     v=11.0.1
+     for a in x64 x86; do
+       curl -fsSLo <tmp-dir>/$a.exe https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/$v/windowsdesktop-runtime-$v-win-$a.exe
+     done
+     sha256sum <tmp-dir>/x??.exe; sha512sum <tmp-dir>/x??.exe
+     ```
+
    - `version.txt` → `X.Y.Z` (no trailing newline; CI reads it as the app version).
    - `CHANGELOG.md`: rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD` and add a fresh empty `## [Unreleased]` above it. Entries are user-facing (Keep a Changelog: Added / Changed / Fixed). Mention a .NET runtime bump (with security fixes) under Changed; skip dev-only dependency bumps.
    - Commit `chore: bump version to X.Y.Z` and push to `main`.
