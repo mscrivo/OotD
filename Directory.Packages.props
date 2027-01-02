@@ -16,7 +16,7 @@
     <!-- Application -->
     <PackageVersion Include="NLog" Version="6.2.2" />
     <PackageVersion Include="NLog.Schema" Version="6.2.2" />
-    <PackageVersion Include="TaskScheduler" Version="2.12.2" />
+    <PackageVersion Include="TaskScheduler" Version="2.12.3" />
 
     <!-- Test (Microsoft.Testing.Platform) -->
     <PackageVersion Include="coverlet.MTP" Version="10.1.1" />
